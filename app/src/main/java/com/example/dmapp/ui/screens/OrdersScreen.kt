@@ -47,7 +47,7 @@ fun OrdersScreen(
                         }
                     }
                 ) {
-                    Text("Удалить", color = Color.Red)
+                    Text("Удалить", color = Color(0xFF757575))
                 }
             },
             dismissButton = {

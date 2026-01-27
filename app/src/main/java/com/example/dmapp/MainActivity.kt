@@ -22,6 +22,7 @@ import com.example.dmapp.data.*
 import com.example.dmapp.ui.OrderViewModel
 import com.example.dmapp.ui.components.ImportDialog
 import com.example.dmapp.ui.screens.*
+import com.example.dmapp.ui.theme.DMAppTheme
 import com.yandex.mapkit.MapKitFactory
 import com.yandex.mapkit.search.SearchFactory
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +66,7 @@ class MainActivity : ComponentActivity() {
         viewModel.migrateCompletedOrdersToStatistics()
 
         setContent {
-            MaterialTheme {
+            DMAppTheme {
                 var showImportDialog by remember { mutableStateOf(false) }
                 val navController = rememberNavController()
 

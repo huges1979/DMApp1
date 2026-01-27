@@ -8,10 +8,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.font.FontWeight
 import com.example.dmapp.data.ImportResult
 import com.example.dmapp.data.Order
 import com.example.dmapp.data.OrderStatus
@@ -71,11 +74,6 @@ fun MainScreen(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     
-    // Состояния для фильтра по статусу
-    var selectedActiveStatus by remember { mutableStateOf<OrderStatus?>(null) }
-    var expandedActive by remember { mutableStateOf(false) }
-    var selectedCompletedStatus by remember { mutableStateOf<OrderStatus?>(null) }
-    var expandedCompleted by remember { mutableStateOf(false) }
     
     // Фильтруем заказы на основе поискового запроса
     val filteredActiveOrders = remember(activeOrders, searchQuery) {
@@ -98,13 +96,9 @@ fun MainScreen(
         }
     }
 
-    // Фильтрация по статусу + поиск
-    val filteredActiveOrdersByStatus = remember(filteredActiveOrders, selectedActiveStatus) {
-        if (selectedActiveStatus == null) filteredActiveOrders else filteredActiveOrders.filter { it.status == selectedActiveStatus }
-    }
-    val filteredCompletedOrdersByStatus = remember(filteredCompletedOrders, selectedCompletedStatus) {
-        if (selectedCompletedStatus == null) filteredCompletedOrders else filteredCompletedOrders.filter { it.status == selectedCompletedStatus }
-    }
+    // Используем отфильтрованные заказы без фильтрации по статусу
+    val filteredActiveOrdersByStatus = filteredActiveOrders
+    val filteredCompletedOrdersByStatus = filteredCompletedOrders
 
     val scope = rememberCoroutineScope()
     var orderToDelete by remember { mutableStateOf<Order?>(null) }
@@ -126,7 +120,7 @@ fun MainScreen(
                         }
                     }
                 ) {
-                    Text("Удалить", color = Color.Red)
+                    Text("Удалить", color = Color(0xFF757575))
                 }
             },
             dismissButton = {
@@ -146,6 +140,7 @@ fun MainScreen(
         )
     } else {
         Scaffold(
+            containerColor = Color.White,
             topBar = {
                 TopAppBar(
                     title = {
@@ -156,13 +151,13 @@ fun MainScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .focusRequester(focusRequester),
-                                placeholder = { Text("Поиск заказов...") },
+                                placeholder = { Text("Поиск заказов...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                                 singleLine = true,
                                 colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color.Transparent,
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                                     unfocusedContainerColor = Color.Transparent,
                                     disabledContainerColor = Color.Transparent,
-                                    focusedIndicatorColor = Color.Transparent,
+                                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
                                     unfocusedIndicatorColor = Color.Transparent
                                 ),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -196,9 +191,19 @@ fun MainScreen(
                                 focusRequester.requestFocus()
                             }
                         } else {
-                            Text("Заказы")
+                            Text(
+                                text = "Заказы",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black
+                            )
                         }
                     },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.White,
+                        titleContentColor = Color(0xFF212121),
+                        actionIconContentColor = Color(0xFF212121)
+                    ),
                     actions = {
                         if (!isSearchActive) {
                             // Иконка поиска
@@ -219,17 +224,24 @@ fun MainScreen(
                             Button(
                                 onClick = { showMap = true },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary
+                                    containerColor = Color(0xFF2196F3) // Голубой цвет
                                 ),
                                 modifier = Modifier
                                     .padding(end = 8.dp)
                                     .height(36.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                                shape = MaterialTheme.shapes.small
                             ) {
+                                Icon(
+                                    imageVector = Icons.Default.Map,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Map",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall
+                                    text = "Карта",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                             IconButton(onClick = onImportClick) {
@@ -259,101 +271,25 @@ fun MainScreen(
             }
         ) { innerPadding ->
             Column(modifier = Modifier.padding(innerPadding)) {
-                TabRow(selectedTabIndex = selectedTabIndex) {
+                TabRow(
+                    selectedTabIndex = selectedTabIndex,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary
+                ) {
                     tabs.forEachIndexed { index, title ->
                         Tab(
                             selected = selectedTabIndex == index,
                             onClick = { selectedTabIndex = index },
-                            text = { Text(title) }
+                            text = { 
+                                Text(
+                                    title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Normal
+                                ) 
+                            },
+                            selectedContentColor = MaterialTheme.colorScheme.primary,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                }
-                // Фильтр по статусу для активных/выполненных
-                if (selectedTabIndex == 0) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Статус:", style = MaterialTheme.typography.bodyLarge)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box {
-                            Button(
-                                onClick = { expandedActive = true },
-                                modifier = Modifier.height(36.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    selectedActiveStatus?.getDisplayName() ?: "Все",
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = expandedActive,
-                                onDismissRequest = { expandedActive = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Все") },
-                                    onClick = {
-                                        selectedActiveStatus = null
-                                        expandedActive = false
-                                    }
-                                )
-                                OrderStatus.values().forEach { status ->
-                                    DropdownMenuItem(
-                                        text = { Text(status.getDisplayName()) },
-                                        onClick = {
-                                            selectedActiveStatus = status
-                                            expandedActive = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Статус:", style = MaterialTheme.typography.bodyLarge)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box {
-                            Button(
-                                onClick = { expandedCompleted = true },
-                                modifier = Modifier.height(36.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    selectedCompletedStatus?.getDisplayName() ?: "Все",
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = expandedCompleted,
-                                onDismissRequest = { expandedCompleted = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Все") },
-                                    onClick = {
-                                        selectedCompletedStatus = null
-                                        expandedCompleted = false
-                                    }
-                                )
-                                OrderStatus.values().forEach { status ->
-                                    DropdownMenuItem(
-                                        text = { Text(status.getDisplayName()) },
-                                        onClick = {
-                                            selectedCompletedStatus = status
-                                            expandedCompleted = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
                 when (selectedTabIndex) {

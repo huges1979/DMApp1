@@ -156,7 +156,7 @@ fun StatisticsScreen(
                             StatCard(
                                 title = "Выполненные заказы",
                                 value = dateStats.completedOrders.toString(),
-                                backgroundColor = Color(0xFFECE5FF),
+                                backgroundColor = Color.White,
                                 onClick = { viewModel.getCompletedOrdersForDate(selectedDate) }
                             )
                             
@@ -175,7 +175,7 @@ fun StatisticsScreen(
                             StatCard(
                                 title = "Приблизительный пробег (км)",
                                 value = String.format("%.1f", dateStats.totalDistance),
-                                backgroundColor = Color(0xFFFFE5E5)
+                                backgroundColor = Color.White
                             )
                             
                             Spacer(modifier = Modifier.height(12.dp))
@@ -184,7 +184,7 @@ fun StatisticsScreen(
                             StatCard(
                                 title = "Заработано",
                                 value = String.format("%.2f ₽", dateStats.completedOrders * 242.0),
-                                backgroundColor = Color(0xFFE5FFE5) // Светло-зеленый цвет
+                                backgroundColor = Color.White
                             )
                         }
                     } else {

@@ -81,14 +81,30 @@ fun OrderDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Используем компонент OrderDetailsContent с актуальной версией заказа
-            OrderDetailsContent(
-                order = currentOrder,
+            // Определяем цвет фона карточки в зависимости от статуса
+            val cardBackgroundColor = when (currentOrder.status) {
+                OrderStatus.NEW -> Color(0xFFE3F2FD) // Very Light Blue
+                OrderStatus.IN_PROGRESS -> Color(0xFFE8F5E9) // Light Green
+                OrderStatus.COMPLETED -> Color(0xFFF1F8E9) // Very Light Green
+                OrderStatus.REALIZATION -> Color(0xFFFFF3E0) // Light Orange
+                OrderStatus.READY -> Color(0xFFE8F5E9) // Light Green
+                OrderStatus.SHIPPED -> Color(0xFFE1F5FE) // Very Light Blue
+                OrderStatus.CANCELLED -> Color(0xFFF5F5F5) // Light Gray
+            }
+            
+            Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 16.dp),
-                onStatusChange = { updatedOrder, newStatus ->
+                colors = CardDefaults.cardColors(containerColor = cardBackgroundColor),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                // Используем компонент OrderDetailsContent с актуальной версией заказа
+                OrderDetailsContent(
+                    order = currentOrder,
+                    modifier = Modifier.fillMaxWidth(),
+                    onStatusChange = { updatedOrder, newStatus ->
                     // Создаем копию заказа с новым статусом
                     val orderWithNewStatus = updatedOrder.copy(status = newStatus)
                     // Обновляем локальное состояние
@@ -110,7 +126,8 @@ fun OrderDetailScreen(
                 onPhotoClick = { photoUri ->
                     onViewPhoto(photoUri)
                 }
-            )
+                )
+            }
         }
     }
 } 

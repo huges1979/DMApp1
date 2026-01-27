@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +35,9 @@ import java.io.File
 import java.io.FileOutputStream
 import java.time.format.DateTimeFormatter
 import android.widget.Toast
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
 
 /**
  * Общий компонент для отображения детальной информации о заказе.
@@ -59,25 +64,44 @@ fun OrderDetailsContent(
     val context = LocalContext.current
     val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
     
+    // Флаг для защиты от повторных вызовов
+    var isSiteOpened by remember { mutableStateOf(false) }
+    
     // Функция для копирования номера заказа и открытия сайта
     fun copyOrderNumberAndOpenSite() {
-        // Копируем номер заказа в буфер обмена
-        val clipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        val clip = android.content.ClipData.newPlainText("Номер заказа", order.externalOrderNumber)
-        clipboardManager.setPrimaryClip(clip)
+        // Защита от повторных вызовов
+        if (isSiteOpened) return
+        isSiteOpened = true
         
-        // Показываем короткое сообщение пользователю
-        android.widget.Toast.makeText(
-            context, 
-            "Номер заказа ${order.externalOrderNumber} скопирован",
-            android.widget.Toast.LENGTH_SHORT
-        ).show()
-        
-        // Открываем сайт курьера (обновлённый адрес kcourier)
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(
-            "https://kcourier.detmir.ru/?settings=eyJDbGVhbiI6dHJ1ZSwiQ2FzaFdlYkJhc2VVcmwiOiJodHRwOi8vMTcyLjE2LjQ0LjExNzo4ODgiLCJTaG93SW5zdGFsbE1lc3NhZ2UiOmZhbHNlLCJDdXJyZW5jeVN5bWJvbCI6Ilx1MjBCRCIsIk9yZGVyQWNjZXNzQ29kZVRpbWVvdXQiOjMwLCJEZWZhdWx0T3JkZXJJZFByZWZpeCI6IlNTU1NTIiwiQWxsb3dEZWxldGVPbmx5S21Qcm9kdWN0Ijp0cnVlLCJPcmRlcklkVXBwZXJDYXNlIjp0cnVlLCJVc2VyTmFtZVBhdHRlcm4iOiJeMDAxMDIwMjIwezEsfVxcZHsxLH0kIiwiT3JkZXJJZFBhdHRlcm4iOiJeKFxcRCopKFxcZFx1MDAyQikkIn0="
-        ))
-        context.startActivity(intent)
+        try {
+            // Копируем номер заказа в буфер обмена
+            val clipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clip = android.content.ClipData.newPlainText("Номер заказа", order.externalOrderNumber)
+            clipboardManager.setPrimaryClip(clip)
+            
+            // Показываем короткое сообщение пользователю
+            android.widget.Toast.makeText(
+                context, 
+                "Номер заказа ${order.externalOrderNumber} скопирован",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            
+            // Открываем сайт курьера (обновлённый адрес kcourier)
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(
+                "https://kcourier.detmir.ru/?settings=eyJDbGVhbiI6dHJ1ZSwiQ2FzaFdlYkJhc2VVcmwiOiJodHRwOi8vMTcyLjE2LjQ0LjExNzo4ODgiLCJTaG93SW5zdGFsbE1lc3NhZ2UiOmZhbHNlLCJDdXJyZW5jeVN5bWJvbCI6Ilx1MjBCRCIsIk9yZGVyQWNjZXNzQ29kZVRpbWVvdXQiOjMwLCJEZWZhdWx0T3JkZXJJZFByZWZpeCI6IlNTU1NTIiwiQWxsb3dEZWxldGVPbmx5S21Qcm9kdWN0Ijp0cnVlLCJPcmRlcklkVXBwZXJDYXNlIjp0cnVlLCJVc2VyTmFtZVBhdHRlcm4iOiJeMDAxMDIwMjIwezEsfVxcZHsxLH0kIiwiT3JkZXJJZFBhdHRlcm4iOiJeKFxcRCopKFxcZFx1MDAyQikkIn0="
+            ))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            // Если произошла ошибка, логируем её и показываем Toast
+            android.util.Log.e("OrderDetailsContent", "Ошибка при открытии сайта: ${e.message}", e)
+            android.widget.Toast.makeText(
+                context,
+                "Ошибка при открытии сайта: ${e.message}",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            isSiteOpened = false // Сбрасываем флаг при ошибке
+        }
     }
     
     Column(
@@ -102,7 +126,11 @@ fun OrderDetailsContent(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
         // Адрес
         Row(
@@ -157,9 +185,13 @@ fun OrderDetailsContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
-        // Клиент
+        // ФИО клиента
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Default.Person,
@@ -167,118 +199,136 @@ fun OrderDetailsContent(
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = order.clientName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontSize = 16.sp
+            Text(
+                text = order.clientName,
+                style = MaterialTheme.typography.bodyLarge,
+                fontSize = 16.sp,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+
+        // Телефон
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.Phone,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = order.clientPhone,
+                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 15.sp,
+                modifier = Modifier.weight(1f)
+            )
+            
+            // Иконка для звонка
+            IconButton(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_DIAL).apply {
+                        data = Uri.parse("tel:${order.clientPhone}")
+                    }
+                    context.startActivity(intent)
+                },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.Call,
+                    contentDescription = "Позвонить",
+                    tint = Color(0xFF2196F3) // Светло-синий для звонка
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = order.clientPhone,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 15.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    
-                    // Иконка для звонка
-                    IconButton(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_DIAL).apply {
-                                data = Uri.parse("tel:${order.clientPhone}")
-                            }
-                            context.startActivity(intent)
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.Call,
-                            contentDescription = "Позвонить",
-                            tint = Color(0xFF2196F3) // Светло-синий для звонка
-                        )
+            }
+            
+            // Иконка для SMS
+            IconButton(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse("smsto:${order.clientPhone}")
                     }
-                    
-                    // Иконка для SMS
-                    IconButton(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("smsto:${order.clientPhone}")
-                            }
-                            context.startActivity(intent)
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.Message,
-                            contentDescription = "Отправить SMS",
-                            tint = Color.Gray
-                        )
+                    context.startActivity(intent)
+                },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.Message,
+                    contentDescription = "Отправить SMS",
+                    tint = Color.Gray
+                )
+            }
+            
+            // Иконка для WhatsApp
+            IconButton(
+                onClick = {
+                    val phoneNumber = order.clientPhone.replace(Regex("[^0-9]"), "")
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            data = Uri.parse("https://api.whatsapp.com/send?phone=$phoneNumber")
+                        }
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        // Если WhatsApp не установлен, открываем веб-версию
+                        val webIntent = Intent(Intent.ACTION_VIEW).apply {
+                            data = Uri.parse("https://web.whatsapp.com/send?phone=$phoneNumber")
+                        }
+                        context.startActivity(webIntent)
                     }
-                    
-                    // Иконка для WhatsApp
-                    IconButton(
-                        onClick = {
-                            val phoneNumber = order.clientPhone.replace(Regex("[^0-9]"), "")
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW).apply {
-                                    data = Uri.parse("https://api.whatsapp.com/send?phone=$phoneNumber")
-                                }
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                // Если WhatsApp не установлен, открываем веб-версию
-                                val webIntent = Intent(Intent.ACTION_VIEW).apply {
-                                    data = Uri.parse("https://web.whatsapp.com/send?phone=$phoneNumber")
-                                }
-                                context.startActivity(webIntent)
-                            }
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        // Используем кастомную иконку для WhatsApp
-                        Icon(
-                            painter = androidx.compose.ui.res.painterResource(id = com.example.dmapp.R.drawable.ic_whatsapp),
-                            contentDescription = "Написать в WhatsApp",
-                            tint = Color.Unspecified // Не тонируем, так как иконка уже имеет нужный цвет
-                        )
+                },
+                modifier = Modifier.size(36.dp)
+            ) {
+                // Используем кастомную иконку для WhatsApp
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(id = com.example.dmapp.R.drawable.ic_whatsapp),
+                    contentDescription = "Написать в WhatsApp",
+                    tint = Color.Unspecified // Не тонируем, так как иконка уже имеет нужный цвет
+                )
+            }
+            
+            // Иконка для Telegram
+            IconButton(
+                onClick = {
+                    val phoneNumber = order.clientPhone.replace(Regex("[^0-9+]"), "")
+                    // Формируем номер в формате +1234567890
+                    val formattedNumber = if (phoneNumber.startsWith("+")) phoneNumber else "+$phoneNumber"
+                    try {
+                        // Пытаемся открыть Telegram приложение
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            data = Uri.parse("tg://resolve?phone=$formattedNumber")
+                        }
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        // Если Telegram не установлен, открываем веб-версию
+                        val webIntent = Intent(Intent.ACTION_VIEW).apply {
+                            data = Uri.parse("https://t.me/+$formattedNumber")
+                        }
+                        context.startActivity(webIntent)
                     }
-                    
-                    // Иконка для Telegram
-                    IconButton(
-                        onClick = {
-                            val phoneNumber = order.clientPhone.replace(Regex("[^0-9+]"), "")
-                            // Формируем номер в формате +1234567890
-                            val formattedNumber = if (phoneNumber.startsWith("+")) phoneNumber else "+$phoneNumber"
-                            try {
-                                // Пытаемся открыть Telegram приложение
-                                val intent = Intent(Intent.ACTION_VIEW).apply {
-                                    data = Uri.parse("tg://resolve?phone=$formattedNumber")
-                                }
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                // Если Telegram не установлен, открываем веб-версию
-                                val webIntent = Intent(Intent.ACTION_VIEW).apply {
-                                    data = Uri.parse("https://t.me/+$formattedNumber")
-                                }
-                                context.startActivity(webIntent)
-                            }
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        // Используем кастомную иконку для Telegram
-                        Icon(
-                            painter = androidx.compose.ui.res.painterResource(id = com.example.dmapp.R.drawable.ic_telegram),
-                            contentDescription = "Написать в Telegram",
-                            tint = Color.Unspecified // Не тонируем, так как иконка уже имеет нужный цвет
-                        )
-                    }
-                }
+                },
+                modifier = Modifier.size(36.dp)
+            ) {
+                // Используем кастомную иконку для Telegram
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(id = com.example.dmapp.R.drawable.ic_telegram),
+                    contentDescription = "Написать в Telegram",
+                    tint = Color.Unspecified // Не тонируем, так как иконка уже имеет нужный цвет
+                )
             }
         }
 
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+
         if (!order.clientComment.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(12.dp))
             // Комментарий
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -294,9 +344,15 @@ fun OrderDetailsContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Информация о заказе
         Row(
@@ -588,7 +644,8 @@ fun OrderDetailsContent(
                 onClick = { onTakePhoto() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 8.dp),
+                shape = RoundedCornerShape(0.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PhotoCamera,
@@ -596,52 +653,94 @@ fun OrderDetailsContent(
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Сделать фото")
+                Text("СДЕЛАТЬ ФОТО")
             }
         }
         
         // Кнопка смены статуса перемещена в самый низ
         if (onStatusChange != null) {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             
-            Button(
-                onClick = {
-                    // Определяем следующий статус
-                    val nextStatus = when (order.status) {
-                        OrderStatus.NEW -> OrderStatus.IN_PROGRESS
-                        OrderStatus.IN_PROGRESS -> OrderStatus.COMPLETED
-                        OrderStatus.COMPLETED -> OrderStatus.NEW
-                        else -> OrderStatus.NEW
+            when (order.status) {
+                OrderStatus.IN_PROGRESS -> {
+                    // Обычная кнопка для завершения заказа
+                    var isProcessing by remember { mutableStateOf(false) }
+                    val coroutineScope = rememberCoroutineScope()
+                    Button(
+                        onClick = {
+                            // Защита от повторных вызовов
+                            if (isProcessing) return@Button
+                            isProcessing = true
+                            
+                            val nextStatus = OrderStatus.COMPLETED
+                            // Сначала открываем сайт
+                            copyOrderNumberAndOpenSite()
+                            // Затем обновляем статус с небольшой задержкой
+                            coroutineScope.launch {
+                                delay(100) // Небольшая задержка для открытия сайта
+                                onStatusChange(order, nextStatus)
+                                isProcessing = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(0.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF4CAF50) // Зеленый для "Завершить"
+                        )
+                    ) {
+                        Text(
+                            text = "ЗАВЕРШИТЬ",
+                            fontSize = 16.sp
+                        )
                     }
-                    
-                    // Если новый статус - COMPLETED, копируем номер и открываем сайт
-                    if (nextStatus == OrderStatus.COMPLETED) {
-                        copyOrderNumberAndOpenSite()
+                }
+                else -> {
+                    // Обычная кнопка для других статусов
+                    Button(
+                        onClick = {
+                            // Определяем следующий статус
+                            val nextStatus = when (order.status) {
+                                OrderStatus.NEW -> OrderStatus.IN_PROGRESS
+                                OrderStatus.COMPLETED -> OrderStatus.NEW
+                                else -> OrderStatus.NEW
+                            }
+                            
+                            // Вызываем обработчик смены статуса
+                            onStatusChange(order, nextStatus)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (order.status == OrderStatus.NEW) {
+                                    Modifier.border(1.dp, Color.Black, RoundedCornerShape(0.dp))
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                        shape = RoundedCornerShape(0.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = when (order.status) {
+                                OrderStatus.NEW -> Color.White // Белый для "В работу"
+                                OrderStatus.COMPLETED -> Color.Gray // Серый для "Сбросить"
+                                else -> Color.Black
+                            },
+                            contentColor = when (order.status) {
+                                OrderStatus.NEW -> Color.Black // Черный текст на белом фоне
+                                else -> Color.White
+                            }
+                        )
+                    ) {
+                        Text(
+                            text = when (order.status) {
+                                OrderStatus.NEW -> "В РАБОТУ"
+                                OrderStatus.COMPLETED -> "СБРОСИТЬ"
+                                else -> "ИЗМЕНИТЬ СТАТУС"
+                            },
+                            fontSize = 16.sp
+                        )
                     }
-                    
-                    // Вызываем обработчик смены статуса
-                    onStatusChange(order, nextStatus)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = when (order.status) {
-                        OrderStatus.NEW -> blueButtonColor // Светло-синий для "В работу"
-                        OrderStatus.IN_PROGRESS -> greenButtonColor // Зеленый для "Завершить"
-                        OrderStatus.COMPLETED -> MaterialTheme.colorScheme.secondary
-                        else -> blueButtonColor
-                    }
-                )
-            ) {
-                Text(
-                    text = when (order.status) {
-                        OrderStatus.NEW -> "В работу"
-                        OrderStatus.IN_PROGRESS -> "Завершить"
-                        OrderStatus.COMPLETED -> "Сбросить"
-                        else -> "Изменить статус"
-                    },
-                    fontSize = 16.sp
-                )
+                }
             }
         }
     }
-} 
+}

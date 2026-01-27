@@ -119,7 +119,7 @@ object MapUtils {
         
         // Рисуем яркий внутренний круг
         val innerCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        innerCirclePaint.color = android.graphics.Color.RED
+        innerCirclePaint.color = android.graphics.Color.GRAY
         canvas.drawCircle(size / 2f, size / 2f, size / 3f, innerCirclePaint)
         
         // Рисуем белую окантовку для лучшей видимости
@@ -1522,7 +1522,10 @@ fun MapScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
-                                Text(currentOrder.clientName ?: "", style = MaterialTheme.typography.bodyMedium)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Spacer(Modifier.width(22.dp)) // Отступ равный иконке + Spacer (18.dp + 4.dp)
+                                    Text(currentOrder.clientName ?: "", style = MaterialTheme.typography.bodyMedium)
+                                }
                                 Spacer(Modifier.height(4.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = ComposeColor.Gray, modifier = Modifier.size(18.dp))

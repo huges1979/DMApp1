@@ -52,14 +52,25 @@ fun OrderItem(
     onPhotoViewClick: ((Uri) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    // Современные цвета для статусов с градиентами
+    val statusColor = when (order.status) {
+        OrderStatus.NEW -> Color(0xFF2196F3) // Blue
+        OrderStatus.IN_PROGRESS -> Color(0xFF4CAF50) // Green
+        OrderStatus.COMPLETED -> Color(0xFF81C784) // Light Green
+        OrderStatus.REALIZATION -> Color(0xFFFF9800) // Orange
+        OrderStatus.READY -> Color(0xFF66BB6A) // Green
+        OrderStatus.SHIPPED -> Color(0xFF42A5F5) // Light Blue
+        OrderStatus.CANCELLED -> Color(0xFF757575) // Gray
+    }
+    
     val backgroundColor = when (order.status) {
-        OrderStatus.NEW -> Color.White
+        OrderStatus.NEW -> Color(0xFFE3F2FD) // Very Light Blue
         OrderStatus.IN_PROGRESS -> Color(0xFFE8F5E9) // Light Green
-        OrderStatus.COMPLETED -> Color.White // Changed from Light Gray to White
-        OrderStatus.REALIZATION -> Color(0xFFF0F0F0) // Light Gray
+        OrderStatus.COMPLETED -> Color(0xFFF1F8E9) // Very Light Green
+        OrderStatus.REALIZATION -> Color(0xFFFFF3E0) // Light Orange
         OrderStatus.READY -> Color(0xFFE8F5E9) // Light Green
-        OrderStatus.SHIPPED -> Color(0xFFE8F5E9) // Light Green
-        OrderStatus.CANCELLED -> Color(0xFFF0F0F0) // Light Gray
+        OrderStatus.SHIPPED -> Color(0xFFE1F5FE) // Very Light Blue
+        OrderStatus.CANCELLED -> Color(0xFFF5F5F5) // Light Gray
     }
     
     // Проверяем, есть ли фото у заказа
@@ -68,19 +79,26 @@ fun OrderItem(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .clickable(onClick = { onOrderClick(order) }),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor)
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 6.dp,
+            pressedElevation = 8.dp,
+            hoveredElevation = 8.dp
+        ),
+        colors = CardDefaults.cardColors(
+            containerColor = backgroundColor
+        ),
+        shape = MaterialTheme.shapes.medium
     ) {
         Box(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
-                    .padding(16.dp)
+                    .padding(18.dp)
             ) {
-                // Заголовок с номером заказа и статусом
+                // Заголовок с номером заказа
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -97,7 +115,7 @@ fun OrderItem(
                                 val lastFourDigits = externalNumber.substring(externalNumber.length - 4)
                                 append(mainPart)
                                 withStyle(style = SpanStyle(
-                                    color = Color(0xFF03A9F4), // Light Blue
+                                    color = statusColor, // Используем цвет статуса
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )) {
@@ -107,71 +125,11 @@ fun OrderItem(
                                 append(externalNumber)
                             }
                         },
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    // Статус заказа
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                id = when (order.status) {
-                                    OrderStatus.NEW -> R.drawable.ic_status_new
-                                    OrderStatus.IN_PROGRESS -> R.drawable.ic_status_in_progress
-                                    OrderStatus.COMPLETED -> R.drawable.ic_status_completed
-                                    OrderStatus.REALIZATION -> R.drawable.ic_status_realization
-                                    OrderStatus.READY -> R.drawable.ic_status_ready
-                                    OrderStatus.SHIPPED -> R.drawable.ic_status_shipped
-                                    OrderStatus.CANCELLED -> R.drawable.ic_status_cancelled
-                                }
-                            ),
-                            contentDescription = when (order.status) {
-                                OrderStatus.NEW -> "Новый"
-                                OrderStatus.IN_PROGRESS -> "В работе"
-                                OrderStatus.COMPLETED -> "Завершен"
-                                OrderStatus.REALIZATION -> "Реализация"
-                                OrderStatus.READY -> "Готов к выдаче"
-                                OrderStatus.SHIPPED -> "Отгружен"
-                                OrderStatus.CANCELLED -> "Отменен"
-                            },
-                            tint = when (order.status) {
-                                OrderStatus.NEW -> Color(0xFF2196F3)
-                                OrderStatus.IN_PROGRESS -> Color(0xFF4CAF50) // Зеленый цвет для иконки "В работе"
-                                OrderStatus.COMPLETED -> Color(0xFF4CAF50)
-                                OrderStatus.REALIZATION -> Color(0xFFFF0000)
-                                OrderStatus.READY -> Color(0xFF4CAF50)
-                                OrderStatus.SHIPPED -> Color(0xFF2196F3)
-                                OrderStatus.CANCELLED -> Color(0xFFF44336)
-                            },
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = when (order.status) {
-                                OrderStatus.NEW -> "Новый"
-                                OrderStatus.IN_PROGRESS -> "В работе"
-                                OrderStatus.COMPLETED -> "Завершен"
-                                OrderStatus.REALIZATION -> "Реализация"
-                                OrderStatus.READY -> "Готов к выдаче"
-                                OrderStatus.SHIPPED -> "Отгружен"
-                                OrderStatus.CANCELLED -> "Отменен"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            fontSize = 13.sp,
-                            color = when (order.status) {
-                                OrderStatus.NEW -> Color(0xFF2196F3)
-                                OrderStatus.IN_PROGRESS -> Color(0xFF4CAF50) // Зеленый цвет для статуса "В работе"
-                                OrderStatus.COMPLETED -> Color(0xFF4CAF50)
-                                OrderStatus.REALIZATION -> Color(0xFFFF0000)
-                                OrderStatus.READY -> Color(0xFF4CAF50)
-                                OrderStatus.SHIPPED -> Color(0xFF2196F3)
-                                OrderStatus.CANCELLED -> Color(0xFFF44336)
-                            }
-                        )
-                    }
                 }
                 
                 Spacer(modifier = Modifier.height(8.dp))
