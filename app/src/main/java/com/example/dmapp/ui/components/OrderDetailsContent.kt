@@ -86,9 +86,9 @@ fun OrderDetailsContent(
                 android.widget.Toast.LENGTH_SHORT
             ).show()
             
-            // Открываем сайт курьера (обновлённый адрес kcourier)
+            // Открываем сайт курьера
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(
-                "https://kcourier.detmir.ru/?settings=eyJDbGVhbiI6dHJ1ZSwiQ2FzaFdlYkJhc2VVcmwiOiJodHRwOi8vMTcyLjE2LjQ0LjExNzo4ODgiLCJTaG93SW5zdGFsbE1lc3NhZ2UiOmZhbHNlLCJDdXJyZW5jeVN5bWJvbCI6Ilx1MjBCRCIsIk9yZGVyQWNjZXNzQ29kZVRpbWVvdXQiOjMwLCJEZWZhdWx0T3JkZXJJZFByZWZpeCI6IlNTU1NTIiwiQWxsb3dEZWxldGVPbmx5S21Qcm9kdWN0Ijp0cnVlLCJPcmRlcklkVXBwZXJDYXNlIjp0cnVlLCJVc2VyTmFtZVBhdHRlcm4iOiJeMDAxMDIwMjIwezEsfVxcZHsxLH0kIiwiT3JkZXJJZFBhdHRlcm4iOiJeKFxcRCopKFxcZFx1MDAyQikkIn0="
+                "https://courier.detmir.ru/?settings=eyJDbGVhbiI6dHJ1ZSwiQ2FzaFdlYkJhc2VVcmwiOiJodHRwOi8vZG1pdHMxMTcuZGV0bWlyLWdyb3VwLnJ1IiwiU3RvcmVJZCI6MCwiU2hvd0luc3RhbGxNZXNzYWdlIjpmYWxzZSwiQ3VycmVuY3lTeW1ib2wiOiJcdTIwQkQiLCJPcmRlckFjY2Vzc0NvZGVUaW1lb3V0IjozMCwiRGVmYXVsdE9yZGVySWRQcmVmaXgiOiJTU1NTUyIsIkFsbG93RGVsZXRlT25seUttUHJvZHVjdCI6dHJ1ZSwiT3JkZXJJZFVwcGVyQ2FzZSI6dHJ1ZSwiVXNlck5hbWVQYXR0ZXJuIjoiXjAwMTAyMDIyMHsxLH1cXGR7MSx9JCIsIk9yZGVySWRQYXR0ZXJuIjoiXihcXEQqKShcXGRcdTAwMkIpJCJ9"
             ))
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
